@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Image to ASCII Art Converter</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        padding: 20px;
+    }
+
+    label, input, button {
+        margin: 5px 0;
+    }
+
+    textarea {
+        width: 100%;
+        height: 500px;
+        font-family: "Courier New", monospace;
+        font-size: 6px;
+        white-space: pre;
+        overflow: auto;
+    }
+</style>
+</head>
+<body>
+
+<h2>Image to ASCII Art Converter</h2>
+
+<label>
+    Width (characters):
+    <input type="number" id="widthInput" value="100" min="10" max="300">
+</label>
+<br>
+
+<input type="file" id="imageInput" accept="image/*">
+<br><br>
+
+<textarea id="asciiOutput" readonly></textarea>
+
+<canvas id="canvas" style="display:none;"></canvas>
+
+<script>
+const ASCII_CHARS = "@%#*+=-:. ";
+
+const imageInput = document.getElementById("imageInput");
+const widthInput = document.getElementById("widthInput");
+const asciiOutput = document.getElementById("asciiOutput");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+imageInput.addEventListener("change", handleImage);
+
+function handleImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const img = new Image();
+    img.onload = () => convertToASCII(img);
+    img.src = URL.createObjectURL(file);
+}
+
+function convertToASCII(img) {
+    const newWidth = parseInt(widthInput.value, 10);
+    const ratio = img.height / img.width;
+    const newHeight = Math.floor(newWidth * ratio);
+
+    canvas.width = newWidth;
+    canvas.height = newHeight;
+
+    ctx.drawImage(img, 0, 0, newWidth, newHeight);
+
+    const imageData = ctx.getImageData(0, 0, newWidth, newHeight).data;
+
+    let asciiArt = "";
+    for (let i = 0; i < imageData.length; i += 4) {
+        const r = imageData[i];
+        const g = imageData[i + 1];
+        const b = imageData[i + 2];
+
+        // Grayscale conversion
+        const gray = Math.floor((r + g + b) / 3);
+
+        const charIndex = Math.floor(gray / 32);
+        asciiArt += ASCII_CHARS[charIndex];
+        
+        // New line at end of row
+        if ((i / 4 + 1) % newWidth === 0) {
+            asciiArt += "\n";
+        }
+    }
+
+    asciiOutput.value = asciiArt;
+}
+</script>
+
+</body>
+</html>
